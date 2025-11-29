@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kevin 資優數學 - 旗艦封面生成器 V6.0</title>
+    
+    <!-- 引入字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&family=Noto+Serif+TC:wght@700;900&family=Cinzel:wght@600&family=Playfair+Display:ital,wght@1,500&family=Shippori+Mincho+B1:wght@600;800&family=Zen+Old+Mincho:wght@700;900&family=Kaisei+Decol:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* 預設變數 (深藍主題) */
+            --bg-color: #0f172a;
+            --primary-text: #f8fafc;
+            --secondary-text: #94a3b8;
+            --accent-color: #fbbf24; 
+            --border-color: rgba(255,255,255,0.15);
+            --grid-opacity: 0.15;
+            
+            --title-font: 'Noto Serif TC', serif;
+            --school-font: 'Shippori Mincho B1', serif;
+            
+            --paper-width: 210mm;
+            --paper-height: 297mm;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #cbd5e1;
+            font-family: 'Noto Sans TC', sans-serif;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- 左側控制面板 --- */
+        .sidebar {
+            width: 350px;
+            background: #fff;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 25px;
+            box-shadow: 2px 0 15px rgba(0,0,0,0.1);
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            box-sizing: border-box;
+        }
+
+        .sidebar h2 { font-size: 1.4rem; color: #1e293b; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-top: 0; }
+        .sidebar h3 { font-size: 0.95rem; color: #64748b; margin-top: 25px; margin-bottom: 10px; border-left: 4px solid #1e293b; padding-left: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .control-group { margin-bottom: 15px; }
+        .control-group label { display: block; font-size: 0.85rem; color: #475569; margin-bottom: 6px; font-weight: 600; }
+        .control-group input, .control-group textarea, .control-group select {
+            width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-family: inherit; font-size: 0.95rem; transition: border 0.3s, box-shadow 0.3s; background-color: #f8fafc;
+        }
+        .control-group input:focus, .control-group textarea:focus, .control-group select:focus { 
+            border-color: #0f172a; outline: none; box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1); 
+        }
+        
+        /* 顏色按鈕容器 */
+        .theme-buttons { display: flex; gap: 10px; margin-bottom: 20px; background: #f1f5f9; padding: 15px; border-radius: 8px; justify-content: center; flex-wrap: wrap;}
+        .theme-btn {
+            width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: all 0.2s; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .theme-btn:hover { transform: scale(1.1); }
+        .theme-btn.active { border-color: #fff; box-shadow: 0 0 0 2px #333; transform: scale(1.15); }
+        .theme-btn::after {
+            content: attr(title); position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+            font-size: 10px; color: #333; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; background: rgba(255,255,255,0.9); padding: 2px 5px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10;
+        }
+        .theme-btn:hover::after { opacity: 1; }
+
+        .btn-print {
+            background: #0f172a; color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; cursor: pointer; font-size: 1.1rem; margin-top: 30px; font-weight: bold; letter-spacing: 1px; transition: background 0.3s;
+        }
+        .btn-print:hover { background: #334155; }
+
+        /* --- 右側預覽區域 --- */
+        .preview-area {
+            margin-left: 350px;
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+            background-color: #94a3b8;
+        }
+
+        /* --- 封面本體 (A4) --- */
+        .cover-page {
+            width: var(--paper-width);
+            height: var(--paper-height);
+            background-color: var(--bg-color);
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: background-color 0.6s ease;
+        }
+
+        /* 背景紋理 (網格) */
+        .bg-grid {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: var(--grid-opacity);
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        .decorative-line { position: absolute; background: var(--accent-color); opacity: 0.8; }
+        .line-top { top: 0; left: 50px; width: 3px; height: 180px; }
+        .line-bottom { bottom: 0; right: 50px; width: 3px; height: 180px; }
+        .corner-box {
+            position: absolute; top: 30px; right: 30px; 
+            width: 100px; height: 100px; 
+            border-top: 1px solid var(--border-color); border-right: 1px solid var(--border-color);
+        }
+
+        .watermark {
+            position: absolute;
+            font-family: 'Playfair Display', serif;
+            font-size: 350px;
+            color: var(--primary-text);
+            opacity: 0.04; /* 統一淡化 */
+            font-style: italic;
+            top: 55%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            pointer-events: none;
+            white-space: nowrap;
+            text-align: center;
+            line-height: 0.8;
+            z-index: 0;
+            width: 100%;
+        }
+
+        /* --- 內容層 --- */
+        .header-section { padding: 90px 70px 20px 70px; z-index: 2; position: relative; }
+        
+        .top-tag {
+            font-family: 'Cinzel', serif;
+            color: var(--accent-color);
+            letter-spacing: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 25px;
+            display: inline-block;
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 8px;
+        }
+
+        .main-title {
+            font-family: var(--title-font);
+            font-size: 88px;
+            color: var(--primary-text);
+            margin: 0;
+            line-height: 1.1;
+            font-weight: 900;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.05);
+        }
+
+        .sub-title {
+            color: var(--secondary-text);
+            font-size: 26px;
+            margin-top: 15px;
+            font-weight: 300;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        .center-visual {
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+
+        .equation-box {
+            border: 1px solid var(--border-color);
+            padding: 50px 90px;
+            position: relative;
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(2px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+        .corner { position: absolute; width: 10px; height: 10px; border: 2px solid var(--accent-color); transition: all 0.3s;}
+        .tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+        .bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+        .br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+        .math-eq {
+            font-family: 'Playfair Display', serif;
+            font-size: 72px;
+            color: var(--primary-text);
+            font-style: italic;
+        }
+        .math-eq span { color: var(--accent-color); font-weight: bold; }
+        
+        .eq-desc {
+            text-align: center;
+            color: var(--secondary-text);
+            font-family: 'Cinzel', serif;
+            font-size: 13px;
+            margin-top: 20px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .footer-section {
+            padding: 50px 70px 70px 70px;
+            z-index: 2;
+            border-top: 1px solid var(--border-color);
+            background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.05));
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+        
+        .feature-item h4 {
+            color: var(--accent-color);
+            font-size: 17px;
+            margin: 0 0 10px 0;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .feature-item p {
+            color: var(--secondary-text);
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .bottom-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            border-top-style: dashed;
+        }
+        
+        .school-info {
+            color: var(--primary-text);
+            font-family: var(--school-font);
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+        
+        .vol-info {
+            font-family: 'Cinzel', serif;
+            color: var(--secondary-text);
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        @media print {
+            body { background: none; display: block; }
+            .sidebar { display: none; }
+            .preview-area { margin: 0; padding: 0; display: block; background: none; }
+            .cover-page { 
+                margin: 0; 
+                width: 100%; 
+                height: 100vh; 
+                page-break-after: always;
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 左側控制面板 -->
+<div class="sidebar">
+    <h2>封面生成器 V6.0</h2>
+
+    <div class="control-group">
+        <label>色彩主題 (Theme)</label>
+        <div class="theme-buttons">
+            <!-- Dark Themes -->
+            <div class="theme-btn active" style="background:#0f172a" onclick="setTheme('navy')" title="經典深海藍 (Navy)"></div>
+            <div class="theme-btn" style="background:#18181b" onclick="setTheme('obsidian')" title="科技黑曜石 (Obsidian)"></div>
+            <div class="theme-btn" style="background:#3e1515" onclick="setTheme('maroon')" title="復古皮革紅 (Vintage)"></div>
+            <div class="theme-btn" style="background:#19101f" onclick="setTheme('imperial')" title="帝王深紫 (Imperial)"></div>
+            
+            <!-- Light Themes (Expanded) -->
+            <div class="theme-btn" style="background:#F5F5F0; border:1px solid #ccc" onclick="setTheme('academicWhite')" title="學術白 (深藍文字)"></div>
+            <div class="theme-btn" style="background:#FAF9F6; border:1px solid #ccc" onclick="setTheme('ivory')" title="古典象牙 (古銅金字)"></div>
+            <div class="theme-btn" style="background:#F1F5F9; border:1px solid #ccc" onclick="setTheme('platinum')" title="極簡霧灰 (松石綠字)"></div>
+        </div>
+    </div>
+
+    <h3>字體選擇 (Font Style)</h3>
+    <div class="control-group">
+        <label>主標題字體</label>
+        <select id="font-select-title" onchange="updateFont('title', this.value)">
+            <option value="'Noto Serif TC', serif">經典明體 (Noto Serif)</option>
+            <option value="'Shippori Mincho B1', serif">日系筆刷明體 (Shippori)</option>
+            <option value="'Zen Old Mincho', serif">復古老明體 (Zen Old)</option>
+            <option value="'Noto Sans TC', sans-serif">現代黑體 (Noto Sans)</option>
+            <option value="'Kaisei Decol', serif">優雅書法體 (Kaisei)</option>
+        </select>
+    </div>
+    <div class="control-group">
+        <label>機構名稱字體</label>
+        <select id="font-select-school" onchange="updateFont('school', this.value)">
+            <option value="'Shippori Mincho B1', serif" selected>日系筆刷明體 (預設)</option>
+            <option value="'Noto Serif TC', serif">經典明體</option>
+            <option value="'Zen Old Mincho', serif">復古老明體</option>
+            <option value="'Noto Sans TC', sans-serif">現代黑體</option>
+        </select>
+    </div>
+
+    <h3>基本資訊</h3>
+    <div class="control-group">
+        <label>頂部英文標籤</label>
+        <input type="text" value="BRIDGE COURSE: GRADE 6-7" oninput="updateText('tag', this.value)">
+    </div>
+    <div class="control-group">
+        <label>主標題</label>
+        <input type="text" value="解未知數" oninput="updateText('title', this.value)">
+    </div>
+    <div class="control-group">
+        <label>副標題</label>
+        <input type="text" value="從具體運算到代數思維的起點" oninput="updateText('subtitle', this.value)">
+    </div>
+
+    <h3>視覺核心</h3>
+    <div class="control-group">
+        <label>中央算式 (x 自動變色)</label>
+        <input type="text" value="3x - 5 = 16" oninput="updateText('eq', this.value)">
+    </div>
+    <div class="control-group">
+        <label>算式英文說明</label>
+        <input type="text" value="Linear Equations in One Variable" oninput="updateText('eq-desc', this.value)">
+    </div>
+    <div class="control-group">
+        <label>背景浮水印文字</label>
+        <input type="text" value="Algebra" oninput="updateText('watermark', this.value)">
+    </div>
+
+    <h3>底部特色欄位</h3>
+    <div class="control-group">
+        <label>特色 1 (標題 / 內文)</label>
+        <input type="text" value="銜接關鍵" oninput="updateText('f1-t', this.value)" style="margin-bottom:5px;">
+        <textarea rows="2" oninput="updateText('f1-d', this.value)">針對國一上學期代數單元，強化符號運算能力與觀念建立。</textarea>
+    </div>
+    <div class="control-group">
+        <label>特色 2 (標題 / 內文)</label>
+        <input type="text" value="邏輯訓練" oninput="updateText('f2-t', this.value)" style="margin-bottom:5px;">
+        <textarea rows="2" oninput="updateText('f2-d', this.value)">運用等量公理與移項法則，建立嚴謹且標準的解題步驟。</textarea>
+    </div>
+    <div class="control-group">
+        <label>特色 3 (標題 / 內文)</label>
+        <input type="text" value="素養導向" oninput="updateText('f3-t', this.value)" style="margin-bottom:5px;">
+        <textarea rows="2" oninput="updateText('f3-d', this.value)">精選應用生活題型，培養將文字敘述轉化為數學算式的能力。</textarea>
+    </div>
+
+    <h3>機構資訊</h3>
+    <div class="control-group">
+        <label>補習班/教師名稱</label>
+        <input type="text" value="Kevin 資優數學" oninput="updateText('school', this.value)">
+    </div>
+    <div class="control-group">
+        <label>編號/學期</label>
+        <input type="text" value="VOL. 2025 / SPRING" oninput="updateText('vol', this.value)">
+    </div>
+
+    <button class="btn-print" onclick="window.print()">列印 / 存為 PDF</button>
+</div>
+
+<!-- 右側預覽 -->
+<div class="preview-area">
+    <div class="cover-page">
+        <!-- 裝飾元素 -->
+        <div class="bg-grid"></div>
+        <div class="decorative-line line-top"></div>
+        <div class="decorative-line line-bottom"></div>
+        <div class="corner-box"></div>
+        
+        <div class="watermark" id="disp-watermark">Algebra</div>
+
+        <!-- 頂部 Header -->
+        <div class="header-section">
+            <div class="top-tag" id="disp-tag">BRIDGE COURSE: GRADE 6-7</div>
+            <h1 class="main-title" id="disp-title">解未知數</h1>
+            <div class="sub-title" id="disp-subtitle">從具體運算到代數思維的起點</div>
+        </div>
+
+        <!-- 中間算式 -->
+        <div class="center-visual">
+            <div class="equation-box">
+                <div class="corner tl"></div><div class="corner tr"></div>
+                <div class="corner bl"></div><div class="corner br"></div>
+                
+                <div class="math-eq" id="disp-eq">3<span>x</span> - 5 = 16</div>
+                <div class="eq-desc" id="disp-eq-desc">Linear Equations in One Variable</div>
+            </div>
+        </div>
+
+        <!-- 底部 Footer -->
+        <div class="footer-section">
+            <div class="features-grid">
+                <div class="feature-item">
+                    <h4 id="disp-f1-t">銜接關鍵</h4>
+                    <p id="disp-f1-d">針對國一上學期代數單元，強化符號運算能力與觀念建立。</p>
+                </div>
+                <div class="feature-item">
+                    <h4 id="disp-f2-t">邏輯訓練</h4>
+                    <p id="disp-f2-d">運用等量公理與移項法則，建立嚴謹且標準的解題步驟。</p>
+                </div>
+                <div class="feature-item">
+                    <h4 id="disp-f3-t">素養導向</h4>
+                    <p id="disp-f3-d">精選應用生活題型，培養將文字敘述轉化為數學算式的能力。</p>
+                </div>
+            </div>
+            
+            <div class="bottom-info">
+                <div class="school-info" id="disp-school">Kevin 資優數學</div>
+                <div class="vol-info" id="disp-vol">VOL. 2025 / SPRING</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 配色主題設定
+    const themes = {
+        navy: {
+            bg: '#0f172a',
+            textMain: '#f8fafc',
+            textSub: '#94a3b8',
+            accent: '#fbbf24', 
+            border: 'rgba(255,255,255,0.2)',
+            gridOpacity: '0.15'
+        },
+        obsidian: {
+            bg: '#18181b',
+            textMain: '#f8fafc',
+            textSub: '#a1a1aa',
+            accent: '#22d3ee', 
+            border: 'rgba(255,255,255,0.25)',
+            gridOpacity: '0.15'
+        },
+        maroon: {
+            bg: '#3e1515', 
+            textMain: '#fff1f2',
+            textSub: '#e2e8f0', 
+            accent: '#d4af37', 
+            border: 'rgba(255,255,255,0.2)',
+            gridOpacity: '0.15'
+        },
+        imperial: {
+            bg: '#19101F', 
+            textMain: '#F2ECE4',
+            textSub: '#AD9EB5',
+            accent: '#C5A065',
+            border: 'rgba(255,255,255,0.15)',
+            gridOpacity: '0.12'
+        },
+        // --- 淺色系 ---
+        academicWhite: {
+            // 學術白：米白底 + 深藍強調
+            bg: '#F5F5F0', 
+            textMain: '#1e293b', 
+            textSub: '#475569', 
+            accent: '#0f172a', 
+            border: 'rgba(30, 41, 59, 0.1)',
+            gridOpacity: '0.06'
+        },
+        ivory: {
+            // 古典象牙：溫潤紙張 + 咖啡色字 + 古銅金
+            bg: '#FAF9F6', 
+            textMain: '#43342E', // 深咖啡
+            textSub: '#8A7A70',  // 暖灰
+            accent: '#B08D55',   // 古銅金 (Bronze)
+            border: 'rgba(67, 52, 46, 0.1)',
+            gridOpacity: '0.05'
+        },
+        platinum: {
+            // 極簡霧灰：冷灰底 + 灰藍字 + 松石綠
+            bg: '#F1F5F9', 
+            textMain: '#1E293B', // 深岩石灰
+            textSub: '#64748B',  // 冷灰
+            accent: '#0F766E',   // 松石綠 (Teal)
+            border: 'rgba(15, 118, 110, 0.15)',
+            gridOpacity: '0.06'
+        }
+    };
+
+    function setTheme(themeName) {
+        const t = themes[themeName];
+        const r = document.documentElement.style;
+        
+        r.setProperty('--bg-color', t.bg);
+        r.setProperty('--primary-text', t.textMain);
+        r.setProperty('--secondary-text', t.textSub);
+        r.setProperty('--accent-color', t.accent);
+        r.setProperty('--border-color', t.border);
+        r.setProperty('--grid-opacity', t.gridOpacity);
+
+        // 更新按鈕 active 狀態
+        document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    function updateText(id, value) {
+        const target = document.getElementById('disp-' + id);
+        if(!target) return;
+
+        if(id === 'eq') {
+            const formatted = value.replace(/x/g, '<span>x</span>');
+            target.innerHTML = formatted;
+        } else {
+            target.innerText = value;
+        }
+    }
+
+    function updateFont(type, fontVal) {
+        const r = document.documentElement.style;
+        if(type === 'title') {
+            r.setProperty('--title-font', fontVal);
+        } else if (type === 'school') {
+            r.setProperty('--school-font', fontVal);
+        }
+    }
+</script>
+
+</body>
+</html>
